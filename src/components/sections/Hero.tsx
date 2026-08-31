@@ -67,7 +67,7 @@ export function Hero() {
         </h1>
         <p className="hero-subtitle">
           A tight-knit team of full-stack engineers and designers who build
-          web apps, mobile apps (iOS &amp; Android), and everything in between —
+          web apps, mobile apps (Android &amp; IOS), and everything in between —
           clean, fast, and shipped on time.
         </p>
 

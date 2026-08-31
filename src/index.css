@@ -456,7 +456,7 @@ h4 { font-size: 0.95rem; font-weight: 700; text-transform: uppercase; letter-spa
 .pillar-card:hover { transform: translateY(-4px); }
 
 .pillar-icon {
-  margin-bottom: 1rem;
+  margin-bottom: 3rem;
   color: var(--ink);
 }
 
@@ -614,6 +614,7 @@ h4 { font-size: 0.95rem; font-weight: 700; text-transform: uppercase; letter-spa
 .team-name {
   font-size: 1.1rem;
   font-weight: 700;
+  margin-bottom: 1rem;
 }
 
 .team-role {
@@ -808,7 +809,7 @@ h4 { font-size: 0.95rem; font-weight: 700; text-transform: uppercase; letter-spa
 .case-tag {
   font-family: 'JetBrains Mono', monospace;
   font-size: 0.72rem;
-  padding: 2px 8px;
+  padding: 2px;
   border: 1.2px solid var(--ink-muted);
   color: var(--ink-muted);
   border-radius: 2px;
@@ -821,7 +822,9 @@ h4 { font-size: 0.95rem; font-weight: 700; text-transform: uppercase; letter-spa
   font-weight: 600;
 }
 
-.case-chevron { color: var(--ink-muted); }
+.case-chevron { 
+  color: var(--ink-muted); 
+}
 
 .case-body-inner {
   padding: 0 1.5rem 1.5rem;
@@ -983,6 +986,7 @@ h4 { font-size: 0.95rem; font-weight: 700; text-transform: uppercase; letter-spa
   font-size: clamp(2rem, 4vw, 3rem);
   font-weight: 700;
   line-height: 1;
+  right: 1rem;
   margin-bottom: 0.5rem;
 }
 
@@ -990,6 +994,7 @@ h4 { font-size: 0.95rem; font-weight: 700; text-transform: uppercase; letter-spa
   font-size: 0.85rem;
   color: var(--ink-muted);
   text-transform: uppercase;
+  right: 1rem;
   letter-spacing: 0.05em;
 }
 
