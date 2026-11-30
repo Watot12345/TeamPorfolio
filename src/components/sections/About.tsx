@@ -39,7 +39,7 @@ export function About() {
   const { ref, inView } = useInView(0.15);
 
   return (
-    <section className="section" id="about" ref={ref as React.Ref<HTMLElement>}>
+    <section className="section section--alt" id="about" ref={ref as React.Ref<HTMLElement>}>
       <div className="container">
         <SectionHeading
           eyebrow="// Who We Are"

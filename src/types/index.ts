@@ -7,29 +7,37 @@ export interface TeamMember {
   avatarUrl?: string;
   cvUrl?: string;
   githubUsername?: string;
+  linkedinUrl?: string;
+  email?: string;
+  portfolioUrl?: string;
 }
 
-export interface CaseStudy {
-  id: string;
-  tag: string;
-  title: string;
-  situation: string;
-  task: string;
-  action: string;
-  result: string;
-  metrics: { value: string; label: string }[];
-}
-
-export interface GalleryItem {
-  id: string;
+export interface ProjectLink {
   label: string;
+  url: string;
+}
+
+export interface Project {
+  id: string;
+  title: string;
   tag: string;
-  imageUrl?: string;
+  role: string;
+  summary: string;
+  imageUrl: string;
+  stack: string[];
+  liveUrl?: string;
+  repoLinks: ProjectLink[];
+  star: {
+    situation: string;
+    task: string;
+    action: string;
+    result: string;
+  };
 }
 
 export interface TechItem {
   name: string;
-  iconSlug: string;
+  iconKey: string;
 }
 
 export interface TechGroup {

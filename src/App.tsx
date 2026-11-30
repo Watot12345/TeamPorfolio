@@ -1,34 +1,31 @@
+import { MotionConfig } from 'framer-motion';
 import { Header } from './components/layout/Header';
 import { Footer } from './components/layout/Footer';
 import { Hero } from './components/sections/Hero';
-import { About } from './components/sections/About';
-import { TechStack } from './components/sections/TechStack';
 import { Team } from './components/sections/Team';
+import { Work } from './components/sections/Work';
 import { GitContributions } from './components/sections/GitContributions';
-import { CaseStudies } from './components/sections/CaseStudies';
-import { Gallery } from './components/sections/Gallery';
-import { Results } from './components/sections/Results';
+import { TechStack } from './components/sections/TechStack';
+import { About } from './components/sections/About';
 import { Testimonials } from './components/sections/Testimonials';
 import { Contact } from './components/sections/Contact';
 
 function App() {
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       <Header />
       <main>
         <Hero />
-        <About />
-        <TechStack />
         <Team />
+        <Work />
         <GitContributions />
-        <CaseStudies />
-        <Gallery />
-        <Results />
+        <TechStack />
+        <About />
         <Testimonials />
         <Contact />
       </main>
       <Footer />
-    </>
+    </MotionConfig>
   );
 }
 

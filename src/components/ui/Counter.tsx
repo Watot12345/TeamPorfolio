@@ -30,7 +30,7 @@ export function Counter({ value, suffix = '', duration = 2000 }: CounterProps) {
 
   return (
     <span ref={ref as React.Ref<HTMLSpanElement>} className="counter-value">
-      {count}
+      {count.toLocaleString()}
       {suffix}
     </span>
   );

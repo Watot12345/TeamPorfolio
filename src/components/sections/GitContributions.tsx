@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { SectionHeading } from '../ui/SectionHeading';
 import { useInView } from '../../hooks/useInView';
 import { team } from '../../data/team';
@@ -18,44 +18,59 @@ interface GithubContribData {
   contributions: ContributionDay[];
 }
 
+interface FetchState {
+  username: string;
+  data: ContributionDay[] | null;
+  total: number;
+  error: boolean;
+}
+
 function useGithubContributions(username: string) {
-  const [data, setData] = useState<ContributionDay[] | null>(null);
-  const [total, setTotal] = useState<number>(0);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  const [state, setState] = useState<FetchState>({
+    username: '',
+    data: null,
+    total: 0,
+    error: false,
+  });
 
   useEffect(() => {
     if (!username) return;
-    setLoading(true);
-    setError(false);
+    const controller = new AbortController();
 
-    fetch(`https://github-contributions-api.jogruber.de/v4/${username}?y=last`)
+    fetch(`https://github-contributions-api.jogruber.de/v4/${username}?y=last`, {
+      signal: controller.signal,
+    })
       .then((r) => {
         if (!r.ok) throw new Error('API error');
         return r.json() as Promise<GithubContribData>;
       })
       .then((d) => {
         const yearTotal = Object.values(d.total).reduce((a, b) => a + b, 0);
-        setTotal(yearTotal);
-        // Take last 52 weeks = 364 days
         const all = d.contributions;
         const last364 = all.slice(Math.max(0, all.length - 364));
-        setData(last364);
-        setLoading(false);
+        setState({ username, data: last364, total: yearTotal, error: false });
       })
-      .catch(() => {
-        setError(true);
-        setLoading(false);
+      .catch((err) => {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        setState({ username, data: null, total: 0, error: true });
       });
+
+    return () => controller.abort();
   }, [username]);
 
-  return { data, total, loading, error };
+  const loading = Boolean(username) && state.username !== username;
+  return {
+    data: loading ? null : state.data,
+    total: loading ? 0 : state.total,
+    loading,
+    error: loading ? false : state.error,
+  };
 }
 
-/* ── Heatmap cell colors — B&W sketch palette ────────────── */
-const LEVEL_FILLS = ['#e8e0d0', '#b8b0a0', '#7c7470', '#3c3430', '#161616'] as const;
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const LEVEL_FILLS = ['#0d1933', '#1e3252', '#3e5778', '#7d96b5', '#e2e8f0'] as const;
+const SKELETON_CELLS = Array.from({ length: 364 }, (_, i) => i);
 
-/* ── GitHub Logo SVG ─────────────────────────────────────── */
 function GitHubLogo({ size = 18 }: { size?: number }) {
   return (
     <svg
@@ -74,7 +89,6 @@ function GitHubLogo({ size = 18 }: { size?: number }) {
   );
 }
 
-/* ── Single member heatmap ───────────────────────────────── */
 interface MemberHeatmapProps {
   name: string;
   username: string;
@@ -86,83 +100,135 @@ function MemberHeatmap({ name, username, inView, delayIndex }: MemberHeatmapProp
   const { data, total, loading, error } = useGithubContributions(username);
   const tooltipRef = useRef<HTMLDivElement>(null);
 
-  const showTooltip = (e: React.MouseEvent, text: string) => {
+  const monthLabels = useMemo(() => {
+    if (!data || data.length === 0) return [];
+    const labels: { week: number; label: string }[] = [];
+    let lastMonth = -1;
+    const totalWeeks = Math.floor(data.length / 7);
+    for (let w = 0; w < totalWeeks; w++) {
+      const day = data[w * 7];
+      if (!day) continue;
+      const month = Number(day.date.slice(5, 7)) - 1;
+      if (month !== lastMonth) {
+        // Avoid overlapping labels on very first column if next month is 1 week away
+        if (labels.length === 0 || w - labels[labels.length - 1].week >= 3) {
+          labels.push({ week: w, label: MONTH_NAMES[month] ?? '' });
+        }
+        lastMonth = month;
+      }
+    }
+    return labels;
+  }, [data]);
+
+  const showTooltipAt = (x: number, y: number, text: string) => {
     const tip = tooltipRef.current;
     if (!tip) return;
     tip.textContent = text;
     tip.style.display = 'block';
-    tip.style.left = `${e.clientX + 14}px`;
-    tip.style.top = `${e.clientY - 32}px`;
+    tip.style.left = `${Math.min(x + 14, window.innerWidth - 220)}px`;
+    tip.style.top = `${Math.max(y - 34, 8)}px`;
   };
+
   const hideTooltip = () => {
     if (tooltipRef.current) tooltipRef.current.style.display = 'none';
   };
 
   return (
     <div className="heatmap-member">
-      {/* Header */}
       <div className="heatmap-member-header">
-        <GitHubLogo size={16} />
-        <a
-          href={`https://github.com/${username}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="heatmap-username"
-        >
-          @{username}
-        </a>
-        <span className="heatmap-name-label">{name}</span>
+        <div className="heatmap-user-meta">
+          <GitHubLogo size={16} />
+          <a
+            href={`https://github.com/${username}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="heatmap-username"
+          >
+            @{username}
+          </a>
+          <span className="heatmap-name-label">{name}</span>
+        </div>
         {!loading && !error && (
-          <span className="heatmap-total">{total.toLocaleString()} contributions</span>
+          <span className="heatmap-total">{total.toLocaleString()} contributions (last year)</span>
         )}
       </div>
+
+      {/* Month labels (desktop) */}
+      {monthLabels.length > 0 && (
+        <div className="heatmap-months" aria-hidden="true">
+          {monthLabels.map((m) => (
+            <span
+              key={`${m.week}-${m.label}`}
+              className="heatmap-month-label"
+              style={{ gridColumnStart: m.week + 1 }}
+            >
+              {m.label}
+            </span>
+          ))}
+        </div>
+      )}
 
       {/* Grid */}
-      <div
-        className="heatmap-cells"
-        style={{
-          opacity: inView && !loading ? 1 : 0,
-          transition: `opacity 0.7s ease ${delayIndex * 0.18}s`,
-        }}
-        aria-label={`GitHub contribution graph for @${username}`}
-      >
-        {loading && (
-          <div className="heatmap-loading">
-            <span>Loading @{username}…</span>
-          </div>
-        )}
-        {error && (
-          <div className="heatmap-error">
-            <span>Could not load @{username}</span>
-          </div>
-        )}
-        {data &&
-          data.map((day) => (
-            <div
-              key={day.date}
-              className="heatmap-cell"
-              style={{ background: LEVEL_FILLS[day.level] }}
-              onMouseMove={(e) =>
-                showTooltip(
-                  e,
-                  day.count === 0
-                    ? `No contributions on ${day.date}`
-                    : `${day.count} contribution${day.count > 1 ? 's' : ''} on ${day.date}`
-                )
-              }
-              onMouseLeave={hideTooltip}
-              aria-label={`${day.count} contributions on ${day.date}`}
-            />
+      {loading ? (
+        <div className="heatmap-cells heatmap-cells--skeleton" aria-busy="true" aria-label={`Loading GitHub activity for @${username}`}>
+          {SKELETON_CELLS.map((i) => (
+            <div key={i} className="heatmap-cell heatmap-cell--skeleton" />
           ))}
-      </div>
+        </div>
+      ) : error ? (
+        <div className="heatmap-error">
+          <span>
+            Could not load live graph for{' '}
+            <a href={`https://github.com/${username}`} target="_blank" rel="noopener noreferrer">
+              @{username}
+            </a>
+            .
+          </span>
+        </div>
+      ) : (
+        <div
+          className="heatmap-cells"
+          style={{
+            opacity: inView ? 1 : 0,
+            transition: `opacity 0.6s ease ${delayIndex * 0.14}s`,
+          }}
+          role="region"
+          aria-label={`GitHub contribution graph for @${username}: ${total.toLocaleString()} contributions in the last year`}
+        >
+          {data?.map((day) => {
+            const label =
+              day.count === 0
+                ? `No contributions on ${day.date}`
+                : `${day.count} contribution${day.count > 1 ? 's' : ''} on ${day.date}`;
+            return (
+              <div
+                key={day.date}
+                className="heatmap-cell"
+                style={{ background: LEVEL_FILLS[day.level] }}
+                tabIndex={0}
+                title={label}
+                aria-label={label}
+                onMouseMove={(e) => showTooltipAt(e.clientX, e.clientY, label)}
+                onMouseLeave={hideTooltip}
+                onFocus={(e) => {
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  showTooltipAt(rect.left, rect.top, label);
+                }}
+                onBlur={hideTooltip}
+              />
+            );
+          })}
+        </div>
+      )}
+
+      <p className="heatmap-mobile-note">Showing recent weeks · tap any square or open GitHub for full year</p>
 
       {/* Tooltip (fixed to viewport) */}
-      <div ref={tooltipRef} className="heatmap-tooltip" style={{ display: 'none' }} />
+      <div ref={tooltipRef} className="heatmap-tooltip" style={{ display: 'none' }} aria-hidden="true" />
     </div>
   );
 }
 
-/* ── Section ─────────────────────────────────────────────── */
 export function GitContributions() {
   const { ref, inView } = useInView(0.08);
   const membersWithGithub = team.filter((m) => m.githubUsername);
@@ -173,10 +239,9 @@ export function GitContributions() {
         <SectionHeading
           eyebrow="// Git Activity"
           heading="Code speaks for itself."
-          body="Real-time contribution graphs pulled directly from GitHub."
+          body="Live contribution graphs pulled directly from GitHub."
         />
 
-        {/* Legend */}
         <div className="heatmap-legend">
           <span className="heatmap-legend-label">Less</span>
           {([0, 1, 2, 3, 4] as const).map((lvl) => (

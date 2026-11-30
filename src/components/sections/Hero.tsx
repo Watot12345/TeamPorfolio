@@ -1,111 +1,103 @@
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { SketchBox } from '../ui/SketchBox';
 import { Counter } from '../ui/Counter';
 import { results } from '../../data/results';
 import { ArrowDown } from 'lucide-react';
 
+const HeroEmblem3D = lazy(() => import('../ui/HeroEmblem3D'));
+
+function StaticEmblem() {
+  return (
+    <div className="hero-logo-ring">
+      <img
+        src="/logo.webp"
+        alt="Krypton Dev emblem"
+        className="hero-logo-img"
+        width={108}
+        height={108}
+        fetchPriority="high"
+      />
+    </div>
+  );
+}
+
 export function Hero() {
+  const [reduceMotion, setReduceMotion] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const sync = () => setReduceMotion(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+
   return (
     <section className="hero" id="hero">
-      {/* Animated brand mark */}
-      <div className="hero-brand">
-        <motion.svg
-          viewBox="0 0 200 200"
-          className="hero-svg"
-          aria-hidden="true"
-          initial="hidden"
-          animate="visible"
-        >
-          {/* K shape */}
-          <motion.path
-            d="M 40 40 L 40 160 M 40 100 L 110 40 M 40 100 L 110 160"
-            stroke="#161616"
-            strokeWidth="8"
-            fill="none"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            variants={{
-              hidden: { pathLength: 0, opacity: 0 },
-              visible: {
-                pathLength: 1,
-                opacity: 1,
-                transition: { duration: 1.8, ease: 'easeInOut' },
-              },
-            }}
-          />
-          {/* D shape */}
-          <motion.path
-            d="M 130 40 L 130 160 M 130 40 C 180 40 180 160 130 160"
-            stroke="#161616"
-            strokeWidth="8"
-            fill="none"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            variants={{
-              hidden: { pathLength: 0, opacity: 0 },
-              visible: {
-                pathLength: 1,
-                opacity: 1,
-                transition: { duration: 1.8, ease: 'easeInOut', delay: 0.4 },
-              },
-            }}
-          />
-        </motion.svg>
-      </div>
+      {/* Interactive 3D brand emblem (falls back cleanly to static emblem) */}
+      <motion.div
+        className="hero-brand"
+        initial={{ opacity: 0, scale: 0.94 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.5, ease: 'easeOut' }}
+      >
+        {reduceMotion ? (
+          <StaticEmblem />
+        ) : (
+          <Suspense fallback={<StaticEmblem />}>
+            <HeroEmblem3D logoUrl="/logo.webp" />
+          </Suspense>
+        )}
+      </motion.div>
 
       <motion.div
         className="hero-content"
-        initial={{ opacity: 0, y: 32 }}
+        initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.8, delay: 1.2 }}
+        transition={{ duration: 0.5, delay: 0.12 }}
       >
         <p className="eyebrow">Krypton Dev Digital Solutions Inc.</p>
         <h1 className="hero-title">
-          We build digital
+          Custom web &amp; mobile
           <br />
-          <span className="hero-title--accent">products that ship.</span>
+          <span className="hero-title--accent">built to ship.</span>
         </h1>
         <p className="hero-subtitle">
-          A tight-knit team of full-stack engineers and designers who build
-          web apps, mobile apps (Android &amp; IOS), and everything in between —
-          clean, fast, and shipped on time.
+          Custom web and mobile app development solutions built for growing
+          businesses — engineered cleanly in Manila and live in production.
         </p>
 
         <div className="hero-actions">
-          <SketchBox variant="fill" seed={7} className="hero-cta-box">
-            <a href="#cases" className="hero-cta hero-cta--primary">
-              See Our Work
-            </a>
-          </SketchBox>
-          <SketchBox variant="line" seed={8} className="hero-cta-box">
-            <a href="#contact" className="hero-cta hero-cta--outline">
-              Get In Touch
-            </a>
-          </SketchBox>
+          <a href="#work" className="hero-cta hero-cta--primary">
+            See Our Work
+          </a>
+          <a href="#contact" className="hero-cta hero-cta--outline">
+            Get In Touch
+          </a>
         </div>
 
         {/* Stat counters */}
         <div className="hero-stats">
           {results.map((m) => (
             <div key={m.id} className="hero-stat">
-              <strong>
-                <Counter value={m.value} suffix={m.suffix} />
+              <strong className="hero-stat-value">
+                <Counter value={m.value} suffix={m.suffix} duration={1400} />
               </strong>
-              <span>{m.label}</span>
+              <span className="hero-stat-label">{m.label}</span>
             </div>
           ))}
         </div>
       </motion.div>
 
       <motion.a
-        href="#about"
+        href="#team"
         className="scroll-indicator"
-        aria-label="Scroll to about section"
+        aria-label="Scroll to team section"
         initial={{ opacity: 0 }}
-        animate={{ opacity: 1, y: [0, 8, 0] }}
-        transition={{ delay: 2.2, duration: 1.6, repeat: Infinity, repeatType: 'loop' }}
+        animate={{ opacity: 1, y: [0, 6, 0] }}
+        transition={{ delay: 0.8, duration: 1.8, repeat: Infinity, repeatType: 'loop' }}
       >
-        <ArrowDown size={20} />
+        <ArrowDown size={18} />
       </motion.a>
     </section>
   );

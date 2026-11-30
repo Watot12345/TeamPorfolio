@@ -1,8 +1,8 @@
 import type { Metric } from '../types';
 
 export const results: Metric[] = [
-  { id: 'm-1', value: 47, suffix: '+', label: 'Projects Delivered' },
-  { id: 'm-2', value: 98, suffix: '%', label: 'Client Satisfaction' },
-  { id: 'm-3', value: 3, suffix: 'x', label: 'Average ROI Uplift' },
-  { id: 'm-4', value: 12, suffix: '+', label: 'Industries Served' },
+  { id: 'm-1', value: 17, suffix: '', label: 'Projects Built' },
+  { id: 'm-2', value: 1000, suffix: '+', label: 'Citizens Served' },
+  { id: 'm-3', value: 10, suffix: '+', label: 'Live Deployments' },
+  { id: 'm-4', value: 2, suffix: '+ yrs', label: 'Shipping Code' },
 ];

@@ -9,18 +9,29 @@ const AUTO_INTERVAL = 6000;
 
 export function Testimonials() {
   const [activeIdx, setActiveIdx] = useState(0);
+  const [paused, setPaused] = useState(false);
 
   useEffect(() => {
+    if (testimonials.length <= 1 || paused) return;
     const timer = setInterval(() => {
       setActiveIdx((i) => (i + 1) % testimonials.length);
     }, AUTO_INTERVAL);
     return () => clearInterval(timer);
-  }, []);
+  }, [paused]);
+
+  if (testimonials.length === 0) return null;
 
   const t = testimonials[activeIdx];
 
   return (
-    <section className="section section--alt" id="testimonials">
+    <section
+      className="section section--alt"
+      id="testimonials"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocusCapture={() => setPaused(true)}
+      onBlurCapture={() => setPaused(false)}
+    >
       <div className="container">
         <SectionHeading
           eyebrow="// What Clients Say"
@@ -39,7 +50,7 @@ export function Testimonials() {
             >
               <SketchBox variant="line" seed={70 + activeIdx} className="testimonial-card">
                 <Quote size={32} className="testimonial-quote-icon" aria-hidden="true" />
-                <blockquote className="testimonial-text">"{t.quote}"</blockquote>
+                <blockquote className="testimonial-text">&ldquo;{t.quote}&rdquo;</blockquote>
                 <footer className="testimonial-footer">
                   <strong className="testimonial-name">{t.clientName}</strong>
                   <span className="testimonial-role">{t.clientRole}</span>
@@ -48,19 +59,20 @@ export function Testimonials() {
             </motion.div>
           </AnimatePresence>
 
-          {/* Dot navigation */}
-          <div className="testimonials-dots" role="tablist" aria-label="Testimonial navigation">
-            {testimonials.map((_, i) => (
-              <button
-                key={i}
-                className={`testimonial-dot ${i === activeIdx ? 'testimonial-dot--active' : ''}`}
-                onClick={() => setActiveIdx(i)}
-                role="tab"
-                aria-selected={i === activeIdx}
-                aria-label={`Testimonial ${i + 1}`}
-              />
-            ))}
-          </div>
+          {testimonials.length > 1 && (
+            <div className="testimonials-dots" aria-label="Testimonial navigation">
+              {testimonials.map((_, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  className={`testimonial-dot ${i === activeIdx ? 'testimonial-dot--active' : ''}`}
+                  onClick={() => setActiveIdx(i)}
+                  aria-current={i === activeIdx ? 'true' : undefined}
+                  aria-label={`Testimonial ${i + 1}`}
+                />
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </section>
